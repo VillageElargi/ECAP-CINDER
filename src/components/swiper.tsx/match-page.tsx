@@ -1,7 +1,16 @@
 import { ProfileType } from "@/data/profiles";
 import { Image } from "expo-image";
+import { ChevronRight } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  BackHandler,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Profile from "./profile";
 
 interface MatchPageProps {
   profiles: ProfileType[];
@@ -16,6 +25,44 @@ const MatchPage = ({
   onClose,
 }: MatchPageProps) => {
   const { t } = useTranslation();
+  const [openedId, setOpenedId] = useState<number | null>(null);
+  const openedProfile = profiles.find((profile) => profile.id === openedId);
+  const isOpened = !!openedProfile;
+
+  useEffect(() => {
+    if (!isOpened) return;
+
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setOpenedId(null);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [isOpened]);
+
+  if (openedProfile) {
+    return (
+      <View style={styles.detail}>
+        <View style={styles.detailCard}>
+          <Profile
+            key={openedProfile.id}
+            profile={openedProfile}
+            getImageSource={(key) => PROFILE_IMAGES[key]}
+            paused={false}
+          />
+        </View>
+        <TouchableOpacity
+          style={[styles.continueButton, styles.detailButton]}
+          onPress={() => setOpenedId(null)}
+        >
+          <Text style={styles.continueButtonText}>{t("back_to_matches")}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {matches.length > 0 ? (
@@ -23,7 +70,11 @@ const MatchPage = ({
           {profiles
             .filter((profile) => matches.includes(profile.id))
             .map((profile) => (
-              <View key={profile.id} style={styles.finalMatchItem}>
+              <TouchableOpacity
+                key={profile.id}
+                style={styles.finalMatchItem}
+                onPress={() => setOpenedId(profile.id)}
+              >
                 {profile.images?.[0] && PROFILE_IMAGES[profile.images[0]] && (
                   <Image
                     source={PROFILE_IMAGES[profile.images[0]]}
@@ -41,7 +92,8 @@ const MatchPage = ({
                     {t(profile.bio).length > 60 && "..."}
                   </Text>
                 </View>
-              </View>
+                <ChevronRight color="#999" />
+              </TouchableOpacity>
             ))}
         </View>
       ) : (
@@ -64,6 +116,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     display: "flex",
     alignItems: "center",
+  },
+  detail: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    paddingBottom: 24,
+  },
+  detailCard: {
+    flex: 1,
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  detailButton: {
+    width: "95%",
+    marginTop: 12,
   },
   finalMatches: {
     width: "100%",

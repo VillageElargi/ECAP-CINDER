@@ -11,6 +11,8 @@ import it from "./it.json";
 const locales = Localization.getLocales();
 const languageCode = locales[0]?.languageCode || "fr";
 
+export const initialLanguage = languageCode;
+
 i18n.use(initReactI18next).init({
   resources: {
     fr: { translation: fr },

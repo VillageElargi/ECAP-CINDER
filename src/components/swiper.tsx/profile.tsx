@@ -1,47 +1,69 @@
 import { ProfileType } from "@/data/profiles";
-import { Image } from "expo-image";
+import { SLIDESHOW_INTERVAL_MS } from "@/constants/swiper-config";
+import { Image, ImageSource } from "expo-image";
 import { useEffect, useState } from "react";
-import { Dimensions, StyleSheet } from "react-native";
-import Animated from "react-native-reanimated";
-import ImagesButtons from "./images-buttons";
+import { Dimensions, StyleSheet, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { runOnJS } from "react-native-reanimated";
+import ImageProgress from "./image-progress";
 import ProfileInfos from "./profile-infos";
 
 interface ProfileProps {
-  animatedCardStyle: any;
-  animatedTintStyle: any;
+  animatedCardStyle?: any;
+  animatedTintStyle?: any;
   profile: ProfileType;
-  PROFILE_IMAGES: Record<string, any>;
+  getImageSource: (key: string) => ImageSource | number;
+  paused: boolean;
 }
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const CARD_WIDTH = SCREEN_WIDTH * 0.95;
 
 const Profile = ({
   animatedCardStyle,
   animatedTintStyle,
   profile,
-  PROFILE_IMAGES,
+  getImageSource,
+  paused,
 }: ProfileProps) => {
-  const [imgIndex, setImgIndex] = useState(0);
-  const [length, setLength] = useState(0);
+  const [tick, setTick] = useState(0);
+  const length = profile.images.length;
+  const imgIndex = ((tick % length) + length) % length;
 
+  // Relancé à chaque image : un appui manuel redonne un intervalle complet.
   useEffect(() => {
-    setImgIndex(0);
-    setLength(profile.images.length);
-  }, [profile]);
+    if (paused || length <= 1) return;
+
+    const timer = setTimeout(
+      () => setTick((prev) => prev + 1),
+      SLIDESHOW_INTERVAL_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [paused, length, tick]);
+
+  const stepImage = (step: number) => setTick((prev) => prev + step);
+
+  // Moitié gauche : image précédente, moitié droite : image suivante.
+  const tapGesture = Gesture.Tap()
+    .enabled(length > 1)
+    .maxDistance(10)
+    .onEnd((event, success) => {
+      if (success) runOnJS(stepImage)(event.x < CARD_WIDTH / 2 ? -1 : 1);
+    });
 
   return (
     <Animated.View style={[styles.card, animatedCardStyle]}>
-      <Image
-        source={PROFILE_IMAGES[profile.images[imgIndex]]}
-        style={styles.image}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-        transition={150}
-      />
-      <ImagesButtons
-        imgIndex={imgIndex}
-        length={length}
-        setImgIndex={setImgIndex}
-      />
+      <GestureDetector gesture={tapGesture}>
+        <View style={styles.image}>
+          <Image
+            source={getImageSource(profile.images[imgIndex])}
+            style={styles.image}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={tick === 0 ? 0 : 300}
+          />
+        </View>
+      </GestureDetector>
+      <ImageProgress imgIndex={imgIndex} length={length} />
       <Animated.View
         pointerEvents="none"
         style={[styles.swipeTint, animatedTintStyle]}
@@ -67,7 +89,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   card: {
-    width: SCREEN_WIDTH * 0.95,
+    width: CARD_WIDTH,
     height: "100%",
     backgroundColor: "#FFF",
     borderRadius: 20,

@@ -110,11 +110,16 @@
       "h_2": "#Sovraccarico"
     }
   },
+  "match_event": {
+    "title": "Avete un match!",
+    "discover": "Scopri"
+  },
   "thats_match": "È un match!",
   "good_job": "Ben fatto! Hai trovato quello giusto.",
   "continue": "Continua",
   "calm": "Qui è tutto tranquillo",
   "continue_swipe": "Continua a scorrere per ottenere i tuoi primi match!",
+  "back_to_matches": "Torna ai match",
   "back_to_swipe": "Torna allo swipe",
   "see_matches": "Vedi i miei match",
   "nothing_more": "Test completato, congratulazioni!",
@@ -131,7 +136,10 @@
     "find-d": "Ritrova gli oggetti pericolosi che hai identificato e impara a riconoscerli meglio.",
     "last": "Uno swipe alla volta, per una maggiore sicurezza!"
   },
+  "crash_title": "L'app Cinder ha smesso di funzionare.",
+  "warning-final-t": "ALLERTA CRITICA",
+  "warning-final-d": "Il dispositivo è al limite. La prossima divergenza provocherà un crash fatale dell'app Cinder.",
   "warning-t": "Attenzione",
-  "warning-d": "Interagire con gli oggetti sbagliati danneggia il dispositivo. Se continui a commettere errori, l'app Cinder potrebbe non essere in grado di gestirli.",
+  "warning-d": "Le vostre scelte sembrano non corrispondere al criterio determinante del database GRS. L'app Cinder potrebbe non essere più in grado di sopportare queste contraddizioni. Fate attenzione!",
   "close": "Ho capito"
 }

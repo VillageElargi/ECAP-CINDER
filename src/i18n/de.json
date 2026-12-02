@@ -110,11 +110,16 @@
       "h_2": "#Ausgebucht"
     }
   },
+  "match_event": {
+    "title": "Ihr habt ein Match!",
+    "discover": "Entdecken"
+  },
   "thats_match": "Es ist ein Match!",
   "good_job": "Gut gemacht! Du hast das Richtige gefunden.",
   "continue": "Weiter",
   "calm": "Hier ist es gerade ruhig",
   "continue_swipe": "Swipe weiter, um deine ersten Matches zu bekommen!",
+  "back_to_matches": "Zurück zu den Matches",
   "back_to_swipe": "Zurück zum Swipen",
   "see_matches": "Meine Matches ansehen",
   "nothing_more": "Test abgeschlossen, herzlichen Glückwunsch!",
@@ -131,7 +136,10 @@
     "find-d": "Finde die gefährlichen Gegenstände wieder, die du identifiziert hast, und lerne, sie besser zu erkennen.",
     "last": "Ein Swipe nach dem anderen – für mehr Sicherheit!"
   },
+  "crash_title": "Die Cinder-App funktioniert nicht mehr.",
+  "warning-final-t": "KRITISCHER ALARM",
+  "warning-final-d": "Das Gerät ist am Limit. Die nächste Abweichung führt zu einem fatalen Absturz der Cinder-App.",
   "warning-t": "Achtung",
-  "warning-d": "Dein Umgang mit den falschen Objekten beschädigt das Gerät. Wenn du weiterhin Fehler machst, könnte die Cinder-App das möglicherweise nicht verkraften.",
+  "warning-d": "Ihre Entscheidungen scheinen nicht mit dem entscheidenden Kriterium der GRS-Datenbank übereinzustimmen. Es könnte sein, dass die Cinder-App diese Widersprüche nicht mehr verkraftet. Seien Sie vorsichtig!",
   "close": "Verstanden"
 }

@@ -1,23 +1,14 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import LanguageDropdown from "../language-switcher";
 
-type TopBarProps = {
-  onReset: () => void;
-};
-
-const TopBar = ({ onReset }: TopBarProps) => {
+const TopBar = () => {
   return (
     <View style={styles.topBar}>
-      <TouchableOpacity
-        onLongPress={onReset}
-        delayLongPress={5000}
-        activeOpacity={1}
-        style={styles.logo}
-      >
+      <View style={styles.logo}>
         <Text style={styles.icon}>🔥</Text>
         <Text style={styles.title}>Cinder</Text>
         <Text style={styles.icon}>❄️</Text>
-      </TouchableOpacity>
+      </View>
 
       <LanguageDropdown />
     </View>

@@ -18,6 +18,8 @@ type Direction = "left" | "right";
 export function useSwipeGesture(
   nextProfile: (direction: Direction) => void,
   profileKey: number | undefined,
+  onPressChange: (pressed: boolean) => void,
+  enabled: boolean,
 ) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -28,6 +30,13 @@ export function useSwipeGesture(
   }, [profileKey, translateX, translateY]);
 
   const gesture = Gesture.Pan()
+    .enabled(enabled)
+    .onBegin(() => {
+      runOnJS(onPressChange)(true);
+    })
+    .onFinalize(() => {
+      runOnJS(onPressChange)(false);
+    })
     .onUpdate((event) => {
       translateX.value = event.translationX;
       translateY.value = event.translationY;

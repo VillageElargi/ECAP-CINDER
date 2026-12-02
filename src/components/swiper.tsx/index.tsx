@@ -1,29 +1,41 @@
-import { Asset } from "expo-asset";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 import { profiles } from "@/data/profiles";
 
 import { PROFILE_IMAGES } from "@/constants/profile-images";
-import { IMAGES_TO_PRELOAD } from "@/constants/swiper-config";
+import { IMAGES_TO_PRELOAD, WindowRect } from "@/constants/swiper-config";
+import { usePreloadedImages } from "@/hooks/use-preloaded-images";
 import { useSwipeGesture } from "@/hooks/use-swipe-gesture";
 import { useSwiperGame } from "@/hooks/use-swiper-game";
-import { getProfileImageSource } from "@/utils/get-profile-image";
-// import { DevSettings } from "react-native";
-import * as Updates from "expo-updates";
 import Buttons from "./bouttons";
+import CrashScreen from "./crash-screen";
 import FinishPage from "./finish-page";
 import TopBar from "./header";
-import MatchModal from "./match-modal";
+import MatchEvent from "./match-event";
 import MatchPage from "./match-page";
 import Profile from "./profile";
 import WarningModal from "./warning-modal";
 
-const Swiper = () => {
+interface SwiperProps {
+  onExit: () => void;
+  // Appelé quand tous les matchs sont trouvés : ObjectsFinder se déverrouille.
+  onAllMatchesFound: () => void;
+}
+
+const Swiper = ({ onExit, onAllMatchesFound }: SwiperProps) => {
   const game = useSwiperGame();
 
   const {
@@ -36,45 +48,72 @@ const Swiper = () => {
     activeMatch,
     unlockedMatches,
     nextProfile,
-    resetGame,
     closeMatch,
-    openMatchesAndCloseModal,
+    matchQueue,
+    pendingMatches,
     matchsTotal,
     warning,
+    isFinalWarning,
+    isCrashing,
     setWarning,
   } = game;
+
+  const allMatchesFound =
+    matchsTotal > 0 && unlockedMatches.length >= matchsTotal;
+
+  useEffect(() => {
+    if (allMatchesFound) onAllMatchesFound();
+  }, [allMatchesFound, onAllMatchesFound]);
+
+  const [isCardPressed, setIsCardPressed] = useState(false);
+  const starRect = useRef<WindowRect | null>(null);
 
   const { gesture, animatedCardStyle, animatedTintStyle, resetPosition } =
     useSwipeGesture(
       nextProfile,
       currentIndex < queue.length ? queue[currentIndex] : undefined,
+      setIsCardPressed,
+      !activeMatch && !isCrashing,
     );
 
+  const crashShake = useSharedValue(0);
+
   useEffect(() => {
-    const nextSources = queue
+    if (!isCrashing) return;
+
+    crashShake.set(
+      withRepeat(
+        withSequence(
+          withTiming(-9, { duration: 40 }),
+          withTiming(12, { duration: 40 }),
+          withTiming(-5, { duration: 40 }),
+        ),
+        -1,
+      ),
+    );
+    return () => cancelAnimation(crashShake);
+  }, [isCrashing, crashShake]);
+
+  const crashShakeStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: crashShake.get() },
+      { translateY: -crashShake.get() / 2 },
+    ],
+  }));
+
+  // Le match à venir est préchargé pour que son écran s'affiche sans attente.
+  const upcomingMatchIds = [
+    ...matchQueue,
+    ...pendingMatches.map((item) => item.id),
+  ];
+  const getImageSource = usePreloadedImages([
+    ...queue
       .slice(currentIndex, currentIndex + IMAGES_TO_PRELOAD)
-      .map((index) => getProfileImageSource(profiles[index]))
-      .filter((source): source is number => source !== undefined);
-
-    if (nextSources.length > 0) {
-      void Asset.loadAsync([...new Set(nextSources)]).catch((error) => {
-        console.warn("Préchargement des images impossible", error);
-      });
-    }
-  }, [queue, currentIndex]);
-
-  // const handleReset = useCallback(() => {
-  //   resetGame();
-  //   resetPosition();
-  // }, [resetGame, resetPosition]);
-
-  const handleReset = useCallback(async () => {
-    await Updates.reloadAsync();
-  }, []);
-
-  // const handleReset = () => {
-  //   DevSettings.reload();
-  // };
+      .flatMap((index) => profiles[index].images),
+    ...profiles
+      .filter((profile) => upcomingMatchIds.includes(profile.id))
+      .flatMap((profile) => profile.images.slice(0, 1)),
+  ]);
 
   const handleNextProfile = useCallback(
     (direction: "left" | "right") => {
@@ -85,49 +124,67 @@ const Swiper = () => {
 
   return (
     <GestureHandlerRootView style={styles.container}>
-      <TopBar onReset={handleReset} />
-      <WarningModal visible={warning} onClose={() => setWarning(false)} />
+      <WarningModal
+        key={isFinalWarning ? "final" : "first"}
+        visible={warning}
+        isFinal={isFinalWarning}
+        onClose={() => setWarning(false)}
+      />
 
-      <View style={styles.cardContainer}>
-        {isMatchViewer ? (
-          <MatchPage
-            matches={unlockedMatches}
-            profiles={profiles}
-            PROFILE_IMAGES={PROFILE_IMAGES}
-            onClose={() => setIsMatchViewer(false)}
+      <Animated.View style={[styles.content, crashShakeStyle]}>
+        <TopBar />
+
+        <View style={styles.cardContainer}>
+          {isMatchViewer ? (
+            <MatchPage
+              matches={unlockedMatches}
+              profiles={profiles}
+              PROFILE_IMAGES={PROFILE_IMAGES}
+              onClose={() => setIsMatchViewer(false)}
+            />
+          ) : !isFinished && currentProfile ? (
+            <GestureDetector gesture={gesture}>
+              <View style={styles.profileWrapper}>
+                <Profile
+                  key={currentIndex}
+                  animatedCardStyle={animatedCardStyle}
+                  animatedTintStyle={animatedTintStyle}
+                  profile={currentProfile}
+                  getImageSource={getImageSource}
+                  paused={isCardPressed || warning || !!activeMatch}
+                />
+              </View>
+            </GestureDetector>
+          ) : (
+            <FinishPage onClose={() => setIsMatchViewer(true)} />
+          )}
+        </View>
+
+        {!isFinished && !isMatchViewer && (
+          <Buttons
+            nextProfile={handleNextProfile}
+            setIsMatchViewer={setIsMatchViewer}
+            activeMatch={activeMatch}
+            matchsTotal={matchsTotal}
+            unlockedMatches={unlockedMatches.length}
+            starRect={starRect}
           />
-        ) : !isFinished && currentProfile ? (
-          <GestureDetector gesture={gesture}>
-            <View style={styles.profileWrapper}>
-              <Profile
-                animatedCardStyle={animatedCardStyle}
-                animatedTintStyle={animatedTintStyle}
-                profile={currentProfile}
-                PROFILE_IMAGES={PROFILE_IMAGES}
-              />
-            </View>
-          </GestureDetector>
-        ) : (
-          <FinishPage onClose={() => setIsMatchViewer(true)} />
         )}
-      </View>
+      </Animated.View>
 
-      {!isFinished && !isMatchViewer && (
-        <Buttons
-          nextProfile={handleNextProfile}
-          setIsMatchViewer={setIsMatchViewer}
-          activeMatch={activeMatch}
+      {activeMatch && (
+        <MatchEvent
+          key={activeMatch.id}
+          profile={activeMatch}
+          getImageSource={getImageSource}
+          starRect={starRect}
+          matchesBefore={unlockedMatches.length - matchQueue.length}
           matchsTotal={matchsTotal}
-          unlockedMatches={unlockedMatches.length}
+          onDone={closeMatch}
         />
       )}
 
-      <MatchModal
-        activeMatch={activeMatch}
-        PROFILE_IMAGES={PROFILE_IMAGES}
-        closeMatch={closeMatch}
-        seeMatches={openMatchesAndCloseModal}
-      />
+      {isCrashing && <CrashScreen onDone={onExit} />}
     </GestureHandlerRootView>
   );
 };
@@ -136,6 +193,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F5F7FA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  content: {
+    flex: 1,
+    width: "100%",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,7 +1,10 @@
 import { profiles } from "@/data/profiles";
-import * as Updates from "expo-updates";
 import { useCallback, useState } from "react";
-import { MAX_ERRORS, SWIPES_BEFORE_MATCH } from "../constants/swiper-config";
+import {
+  FIRST_WARNING_ERRORS,
+  MAX_ERRORS,
+  SWIPES_BEFORE_MATCH,
+} from "../constants/swiper-config";
 import { createInitialQueue } from "../utils/create-initial-queue";
 
 type PendingMatch = {
@@ -16,7 +19,8 @@ export function useSwiperGame() {
   const [errors, setErrors] = useState(0);
 
   const [warning, setWarning] = useState(false);
-  const [warningSendet, setWarningSendet] = useState(false);
+  const [isFinalWarning, setIsFinalWarning] = useState(false);
+  const [isCrashing, setIsCrashing] = useState(false);
 
   const [isMatchViewer, setIsMatchViewer] = useState(false);
   const [pendingMatches, setPendingMatches] = useState<PendingMatch[]>([]);
@@ -30,19 +34,6 @@ export function useSwiperGame() {
 
   const isFinished = currentIndex >= queue.length;
 
-  const resetGame = useCallback(async () => {
-    setQueue(createInitialQueue());
-    setCurrentIndex(0);
-    setSeenCount(0);
-    setErrors(0);
-    setWarning(false);
-    setPendingMatches([]);
-    setUnlockedMatches([]);
-    setMatchQueue([]);
-    setIsMatchViewer(false);
-    await Updates.reloadAsync();
-  }, []);
-
   const nextProfile = useCallback(
     (direction: "left" | "right") => {
       const profile = currentProfile;
@@ -55,13 +46,18 @@ export function useSwiperGame() {
       const nextSeenCount = seenCount + 1;
       const nextErrors = errors + (isCorrect ? 0 : 1);
 
-      if (nextErrors == MAX_ERRORS - 1 && !warningSendet) {
+      if (!isCorrect && nextErrors === FIRST_WARNING_ERRORS) {
         setWarning(true);
-        setWarningSendet(true);
+      }
+
+      // La prochaine erreur dépassera MAX_ERRORS et provoquera le crash.
+      if (!isCorrect && nextErrors === MAX_ERRORS) {
+        setIsFinalWarning(true);
+        setWarning(true);
       }
 
       if (nextErrors > MAX_ERRORS) {
-        resetGame();
+        setIsCrashing(true);
         return;
       }
 
@@ -130,7 +126,6 @@ export function useSwiperGame() {
       pendingMatches,
       unlockedMatches,
       matchQueue,
-      resetGame,
     ],
   );
 
@@ -145,11 +140,6 @@ export function useSwiperGame() {
   const closeMatchViewer = useCallback(() => {
     setIsMatchViewer(false);
   }, []);
-
-  const openMatchesAndCloseModal = useCallback(() => {
-    setIsMatchViewer(true);
-    closeMatch();
-  }, [closeMatch]);
 
   return {
     queue,
@@ -166,12 +156,12 @@ export function useSwiperGame() {
     seenCount,
     matchsTotal: profiles.filter((profile) => profile.match === true).length,
     nextProfile,
-    resetGame,
     closeMatch,
     openMatchViewer,
     closeMatchViewer,
-    openMatchesAndCloseModal,
     warning,
+    isFinalWarning,
+    isCrashing,
     setWarning,
   };
 }

@@ -110,11 +110,16 @@
       "h_2": "#Overbooked"
     }
   },
+  "match_event": {
+    "title": "You have a match!",
+    "discover": "Discover"
+  },
   "thats_match": "It's a match!",
   "good_job": "Well done! You've found the right one.",
   "continue": "Continue",
   "calm": "It's quiet around here",
   "continue_swipe": "Keep swiping to get your first matches!",
+  "back_to_matches": "Back to matches",
   "back_to_swipe": "Back to swiping",
   "see_matches": "See my matches",
   "nothing_more": "Test completed, congratulations!",
@@ -131,7 +136,10 @@
     "find-d": "Find the dangerous items you identified and learn how to recognize them more easily.",
     "last": "One swipe at a time, for a safer experience!"
   },
+  "crash_title": "The Cinder app has stopped working.",
+  "warning-final-t": "CRITICAL ALERT",
+  "warning-final-d": "The device is at its limit. The next divergence will cause a fatal crash of the Cinder app.",
   "warning-t": "Warning",
-  "warning-d": "Interacting with the wrong items damages your device. If you keep making mistakes, the Cinder app might not be able to handle it.",
+  "warning-d": "Your choices don't seem to match the key criterion in the GRS database. The Cinder app may no longer be able to withstand these contradictions. Please be careful!",
   "close": "Got it"
 }

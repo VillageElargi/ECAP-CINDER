@@ -1,4 +1,6 @@
+import { WindowRect } from "@/constants/swiper-config";
 import { ProfileType } from "@/data/profiles";
+import { ComponentRef, RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -8,6 +10,7 @@ interface ButtonsProps {
   activeMatch?: ProfileType;
   matchsTotal: number;
   unlockedMatches: number;
+  starRect: RefObject<WindowRect | null>;
 }
 
 const Buttons = ({
@@ -16,8 +19,17 @@ const Buttons = ({
   matchsTotal,
   activeMatch,
   unlockedMatches,
+  starRect,
 }: ButtonsProps) => {
   const { t } = useTranslation();
+  const starRef = useRef<ComponentRef<typeof View>>(null);
+
+  const measureStar = () => {
+    starRef.current?.measureInWindow((x, y, width, height) => {
+      starRect.current = { x, y, width, height };
+    });
+  };
+
   return (
     <View style={styles.container}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -46,6 +58,8 @@ const Buttons = ({
         </TouchableOpacity>
 
         <TouchableOpacity
+          ref={starRef}
+          onLayout={measureStar}
           style={[
             styles.actionButton,
             {

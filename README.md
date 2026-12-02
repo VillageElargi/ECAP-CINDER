@@ -71,7 +71,8 @@ From the Expo interactive terminal:
 
 ## ⚙️ Room Maintenance & Game Master Info
 
-- **SYNC Code Customization:** To refresh the room puzzles, hold the Cinder logo for 5s.
+- **Resetting the game:** If players get stuck or to reset the room between sessions, double tap the top-left, bottom-left and bottom-right screen corners, in any order, within 4 seconds. The app returns to the home screen with all data reset.
+- **Reset from the Game Master:** Resetting the game in `gm-interface` also resets this app, through the game server (`EXPO_PUBLIC_GAME_SERVER_URL`, by default `http://ecap-server.local:3001`). A tablet that was offline resets as soon as it reconnects. Without a server, the app works normally and the manual reset remains available.
 - **Kiosk Mode:** To prevent players from wandering into the device settings or closing the game, ensure the phone or tablet is locked into **Single App Mode** (iOS Guided Access / Android Screen Pinning) during gameplay.
 
 ---
